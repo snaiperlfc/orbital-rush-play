@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="description" content="Промчись по кольцам Сатурна, собери кристаллы и отправляйся на Европу. Космический скейт в браузере.">
+<meta property="og:image" content="https://snaiperlfc.github.io/orbital-rush-play/Build/saturn-7038a8a7251bbec2.png">
+<title>Orbital Rush • Кольца Сатурна</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#03070e url(Build/saturn-7038a8a7251bbec2.png) no-repeat center/cover;color:#fffbf6;font-family:Arial,sans-serif}
+html,body,#game,main{width:100%;height:100%;touch-action:none}#game{display:block;outline:none}
+main{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding-left:9vw;background:linear-gradient(90deg,#030710d9,transparent)}
+h1{font-size:clamp(32px,6.6vw,102px);font-style:italic;letter-spacing:-.04em;margin:0;font-weight:1000}h1 i{color:#ffb247}
+b{font-size:14px;letter-spacing:.11em}div{width:min(440px,65vw);height:4px;background:#ffffff4a;margin:22px 0 15px}
+span{display:block;width:0;height:100%;background:#ffb247;transition:width .18s}button{position:absolute;right:9px;bottom:9px;cursor:pointer;background:#0a132384;border:1px solid #fff4;color:white;font-size:16px;border-radius:6px;line-height:20px;opacity:.5}
+button:hover{opacity:1}body:fullscreen button{display:none}
+aside{display:none}@media(orientation:portrait){aside{position:fixed;inset:0;display:grid;place-items:center;background:#050914de}}
+#retry{position:static;opacity:1;font-weight:bold;font-size:15px;margin-top:20px;padding:12px 20px;background:#ffb247;color:#130f1a;border:0}#info{max-width:min(500px,80vw);line-height:1.55}</style>
+<canvas id="game" tabindex="0" aria-label="Orbital Rush"></canvas>
+<main id="load"><h1>ORBITAL <i>RUSH</i></h1><div><span id="bar"></span></div><b id="info" role="status">ВЫХОД НА ОРБИТУ</b><button hidden id="retry" onclick="location.reload()">Попробовать ещё раз</button></main>
+<aside>Поверни экран горизонтально</aside>
+<button id="full" title="На весь экран">⛶</button>
+<script>
+const canvas=document.getElementById("game"), loader=document.createElement("script"), info=document.getElementById("info");
+const pointers=window.orbitPointers={taps:[],held:new Map(),lean:0};
+if(navigator.maxTouchPoints && window.isSecureContext && "DeviceOrientationEvent" in window){
+  const radians=Math.PI/180;
+  const clearLean=()=>{pointers.lean=0};
+  window.addEventListener("deviceorientation",e=>{
+    if(document.hidden||e.beta==null||e.gamma==null){clearLean();return}
+    const angle=(screen.orientation?.angle??window.orientation??0)*radians;
+    const beta=e.beta*radians,gamma=e.gamma*radians;
+    const tilt=Math.sin(angle)*Math.sin(beta)+Math.cos(angle)*Math.sin(gamma)*Math.cos(beta);
+    if(Math.abs(tilt)>.20)pointers.lean=Math.sign(tilt);
+    else if(Math.abs(tilt)<.13)clearLean();
+  });
+  screen.orientation?.addEventListener?.("change",clearLean);
+  window.addEventListener("blur",clearLean);
+}
+const sample=e=>{
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width,y:1-(e.clientY-r.top)/r.height};
+};
+for(const name of ["touchstart","touchmove","touchend","touchcancel"]){
+  window.addEventListener(name,e=>{
+    if(e.target!==canvas)return;
+    e.stopImmediatePropagation();
+    if(e.cancelable)e.preventDefault();
+  },{capture:true,passive:false});
+}
+canvas.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse")return;
+  e.preventDefault();canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);
+  const point=sample(e);
+  if(pointers.taps.length<12)pointers.taps.push(point);
+  pointers.held.set(e.pointerId,point);
+});
+canvas.addEventListener("pointermove",e=>{
+  if(pointers.held.has(e.pointerId))pointers.held.set(e.pointerId,sample(e));
+});
+for(const name of ["pointerup","pointercancel","lostpointercapture"])
+  canvas.addEventListener(name,e=>pointers.held.delete(e.pointerId));
+window.addEventListener("blur",()=>{pointers.held.clear();pointers.taps.length=0});
+
+full.onclick=async()=>{try{await document.body.requestFullscreen();if(screen.orientation.lock)await screen.orientation.lock("landscape")}catch{}canvas.focus()};
+const packs={"frameworkUrl":[["Build/framework-580fffc6227914f9.bin",75897,"580fffc6227914f9e107e996a2d3456c6d7d5b5e39b2b1e8ab711556fbaecc52"]],"codeUrl":[["Build/code-efc9348f3a7e56c4.bin",4194304,"efc9348f3a7e56c4f34ad159da7875092f1817aee1a1f220cc72d4f3190a02d4"],["Build/code-aa9ddaf17591fa7c.bin",1465404,"aa9ddaf17591fa7cbe631e1d4eb94a7374839d93f0e053ab0dfa59b070c3496c"]],"dataUrl":[["Build/data-43fb980833babd28.bin",4194304,"43fb980833babd2887859151d85a53311528c8a6a28bad8b135f5e784ec18266"],["Build/data-be213cae44bd3007.bin",4194304,"be213cae44bd3007b4b15d57987185945c9d3081bbad90e3cd64da478ada598a"],["Build/data-80c2fb03ee43c64d.bin",4194304,"80c2fb03ee43c64de14c321b14e6257a89c86faa9527fe6ecf67d9f5af5fbcce"],["Build/data-559a078870fedfab.bin",4194304,"559a078870fedfab004d1b52e6dcf3f4f9414a2e526a66bf52315a2da258b5aa"],["Build/data-ca3d9f4b12714dbd.bin",4194304,"ca3d9f4b12714dbd656b6a721c5d20be738d60f93e93d6f287fb32f74d53e187"],["Build/data-00aa55fd3fefb307.bin",4194304,"00aa55fd3fefb307860f8ecafaf9a41d18d01c202c8893a566af6054ad4d9788"],["Build/data-6caf1b1ab271cc91.bin",4194304,"6caf1b1ab271cc91ef24ec9b162b2d645632704f9f01682293ce89ce695e4446"],["Build/data-35c8cd55470280be.bin",4194304,"35c8cd55470280bebae172354e56024f545305132668fc3cda22bf2fb51ce3f5"],["Build/data-1646d13face83bfc.bin",4194304,"1646d13face83bfc6f16c13bbd2fce9bba24b773acd78eaa4d062af42b515518"],["Build/data-284039470a47b198.bin",4194304,"284039470a47b198c1a89aae62bd1c3f5c624989400f3f63b082347063899e21"],["Build/data-58a187f3bb45664c.bin",4194304,"58a187f3bb45664c0afe43bf6ded22799b85dcf6d6a6b850c7137bef272f8eab"],["Build/data-e5b5b8f5af8fd743.bin",4194304,"e5b5b8f5af8fd743ff1c773a3fa7465e02749932ca9e13724266c1a38c2203de"],["Build/data-63782c49d390b91a.bin",4194304,"63782c49d390b91a47f460bf8a2eca30493d8d08caa52979167b6833563647d0"],["Build/data-c45759eb3be98872.bin",4194304,"c45759eb3be98872fcc70000de707d1bcf39ece7c5a8e548e9a8683162401cef"],["Build/data-1fcada268edb0804.bin",4194304,"1fcada268edb08047d23c87d5cf84e165db6875f7417fbad910ac6c34a34a97a"],["Build/data-c35c5a4c546334d1.bin",4194304,"c35c5a4c546334d10ff7251129e04fc08e44a37ff21c7edc468a5328bfd55786"],["Build/data-beeba26e404b107e.bin",4194304,"beeba26e404b107e0c1509e6880d02ee5b3edf838aeec8e304d86c82c427731f"],["Build/data-37847d4bbbdc209f.bin",4194304,"37847d4bbbdc209f522c82d3f42b895c08e8f5ebc9ebf59c53015dc88a8373e1"],["Build/data-e7136687d5d6ffbc.bin",4194304,"e7136687d5d6ffbc91635269ac038b6d50e1ec824c785fe97af8ca971d1c83a0"],["Build/data-deadc3acdcc9cb02.bin",4194304,"deadc3acdcc9cb02d3e881b1df4ed404ee764526d828398e94cf8d2454151295"],["Build/data-6e85f173fa07a0c2.bin",2514807,"6e85f173fa07a0c2028ccf77c5a9aaef261f7593157e7d967514bc87d51f09a3"]]};
+loader.integrity="sha256-rnjCcYtwBoZNQG+a+9Oj+M9p5cBJsK2/jJwZx3LhG/o=";loader.src="Build/orbit-ae78c2718b700686.js";
+const meter=document.getElementById("bar"),urls=[];
+const total=Object.values(packs).flat().reduce((sum,part)=>sum+part[1],0);
+let loaded=0,stopped=false;
+function progress(n,label){
+  if(stopped)return;
+  meter.style.width=n+"%";
+  const text=label||"ЗАГРУЗКА   "+n+"%";
+  if(info.textContent!==text)info.textContent=text;
+}
+async function readPart([file,length,expected]){
+  for(let turn=0;turn<3;turn++){
+    if(stopped)throw Error("Загрузка отменена");
+    let offset=0;
+    const controller=new AbortController();
+    let timeout;
+    const reset=()=>{
+      clearTimeout(timeout);
+      timeout=setTimeout(()=>controller.abort(),30000)
+    };
+    try{
+      reset();
+      const response=await fetch(file,{signal:controller.signal,cache:turn?"reload":"force-cache"});
+      if(!response.ok)throw Error("HTTP "+response.status);
+      const buffer=new Uint8Array(length);
+      const reader=response.body.getReader();
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        reset();
+        buffer.set(value,offset);
+        offset+=value.length;
+        loaded+=value.length;
+        progress(Math.floor(85*loaded/total));
+      }
+      if(offset!==length)throw Error("Файл загружен не полностью");
+      const hash=await crypto.subtle.digest("SHA-256",buffer);
+      if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")!==expected)throw Error("Повреждён файл игры");
+      return buffer;
+    } catch(e){
+      controller.abort();
+      loaded-=offset;
+      if(turn===2)throw Error("Проверь соединение и повтори загрузку.");
+      await new Promise(resolve=>setTimeout(resolve,450*(turn+1)));
+    } finally {clearTimeout(timeout)}
+  }
+}
+async function objectUrl(blocks,type){
+  const stream=new Blob(blocks).stream().pipeThrough(new DecompressionStream("gzip"));
+  blocks.length=0;
+  const blob=await new Response(stream,{headers:{"Content-Type":type}}).blob();
+  const url=URL.createObjectURL(blob);
+  urls.push(url);
+  return url;
+}
+async function start(){
+  if(!window.DecompressionStream||!window.WebAssembly||!window.crypto?.subtle)
+    throw Error("Открой игру в актуальной версии Chrome или Edge с поддержкой WebGL 2.");
+  const queue=[];
+  for(const blocks of Object.values(packs)){
+    blocks.forEach((entry,i)=>queue.push(async()=>{blocks[i]=await readPart(entry)}));
+  }
+  async function worker(){while(queue.length&&!stopped)await queue.shift()()}
+  const ready=new Promise((resolve,reject)=>{
+    loader.onload=resolve;
+    loader.onerror=()=>reject(Error("Проверь соединение и повтори загрузку."));
+    document.body.appendChild(loader);
+  });
+  progress(0);
+  await Promise.all([ready,...Array.from({length:5},worker)]);
+  progress(86,"ПОДГОТОВКА ТРАССЫ");
+  const cfg={companyName:"Orbital",productName:"Orbital Rush",productVersion:"0.4",
+    streamingAssetsUrl:"StreamingAssets",cacheControl:()=>"no-store",
+    devicePixelRatio:Math.min(devicePixelRatio,1.65),matchWebGLToCanvasSize:true};
+  cfg.frameworkUrl=await objectUrl(packs.frameworkUrl,"application/javascript");
+  cfg.codeUrl=await objectUrl(packs.codeUrl,"application/wasm");
+  cfg.dataUrl=await objectUrl(packs.dataUrl,"application/octet-stream");
+  await createUnityInstance(canvas,cfg,p=>progress(87+Math.floor(p*13),"ВЫХОД НА ОРБИТУ"));
+  document.getElementById("load").remove();
+  canvas.focus();
+}
+start().catch(e=>{
+  stopped=true;
+  console.error(e);
+  info.textContent="Не удалось запустить игру. "+(e.message||"Обнови страницу.");
+  document.getElementById("retry").hidden=false;
+}).finally(()=>urls.forEach(url=>URL.revokeObjectURL(url)));
+</script>
+</html>
