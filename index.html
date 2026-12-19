@@ -74,7 +74,32 @@ function progress(n,label){
   const text=label||"ЗАГРУЗКА   "+n+"%";
   if(info.textContent!==text)info.textContent=text;
 }
+const storage=(async()=>{
+  try{return await caches.open("orbital-rush-play-blocks-v1")}catch{return null}
+})();
+async function valid(buffer,expected){
+  const hash=await crypto.subtle.digest("SHA-256",buffer);
+  return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")===expected;
+}
+function bytesReceived(n){
+  loaded+=n;
+  const percent=Math.floor(85*loaded/total);
+  progress(percent,"ЗАГРУЗКА  "+percent+"%  ·  "+Math.floor(loaded/1e6)+" / "+Math.ceil(total/1e6)+" МБ");
+}
 async function readPart([file,length,expected]){
+  const store=await storage;
+  if(store){
+    try{
+      const cached=await store.match(file);
+      if(cached){
+        const buffer=new Uint8Array(await cached.arrayBuffer());
+        if(buffer.length===length&&await valid(buffer,expected)){
+          bytesReceived(buffer.length);
+          return buffer;
+        }
+      }
+    }catch{}
+  }
   for(let turn=0;turn<3;turn++){
     if(stopped)throw Error("Загрузка отменена");
     let offset=0;
@@ -82,11 +107,11 @@ async function readPart([file,length,expected]){
     let timeout;
     const reset=()=>{
       clearTimeout(timeout);
-      timeout=setTimeout(()=>controller.abort(),30000)
+      timeout=setTimeout(()=>controller.abort(),90000)
     };
     try{
       reset();
-      const response=await fetch(file,{signal:controller.signal,cache:turn?"reload":"force-cache"});
+      const response=await fetch(file,{signal:controller.signal,cache:turn?"reload":store?"no-store":"force-cache"});
       if(!response.ok)throw Error("HTTP "+response.status);
       const buffer=new Uint8Array(length);
       const reader=response.body.getReader();
@@ -96,16 +121,16 @@ async function readPart([file,length,expected]){
         reset();
         buffer.set(value,offset);
         offset+=value.length;
-        loaded+=value.length;
-        progress(Math.floor(85*loaded/total));
+        bytesReceived(value.length);
       }
       if(offset!==length)throw Error("Файл загружен не полностью");
-      const hash=await crypto.subtle.digest("SHA-256",buffer);
-      if(Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("")!==expected)throw Error("Повреждён файл игры");
+      if(!(await valid(buffer,expected)))throw Error("Повреждён файл игры");
+      clearTimeout(timeout);
+      if(store){try{await store.put(file,new Response(buffer))}catch{}}
       return buffer;
     } catch(e){
       controller.abort();
-      loaded-=offset;
+      bytesReceived(-offset);
       if(turn===2)throw Error("Проверь соединение и повтори загрузку.");
       await new Promise(resolve=>setTimeout(resolve,450*(turn+1)));
     } finally {clearTimeout(timeout)}
